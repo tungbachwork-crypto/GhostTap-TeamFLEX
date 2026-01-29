@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+/* Google Fonts Import */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* Base Styles */
+:root {
+  --bg-primary: #0B1437;
+  --bg-surface: #111C44;
+  --text-primary: #FFFFFF;
+  --text-secondary: #A3AED0;
+  --status-threat: #E31A1A;
+  --status-safe: #01B574;
+  --status-warning: #FFB547;
+}
+
+.light {
+  --bg-primary: #F4F7FE;
+  --bg-surface: #FFFFFF;
+  --text-primary: #1B2559;
+  --text-secondary: #718096;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1B2559;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2D3A6E;
+}
+
+/* Body Defaults */
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Leaflet Map Overrides */
+.leaflet-container {
+  background: var(--bg-surface) !important;
+  border-radius: 1rem;
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4) !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--bg-surface) !important;
+}
+
+/* Card Hover Effects */
+.card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+/* Threat Indicator Animation */
+.threat-indicator {
+  animation: threatPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes threatPulse {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(227, 26, 26, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(227, 26, 26, 0.8);
+  }
+}
+
+/* Status Badge Styles */
+.badge-threat {
+  background: rgba(227, 26, 26, 0.15);
+  color: #E31A1A;
+  border: 1px solid rgba(227, 26, 26, 0.3);
+}
+
+.badge-safe {
+  background: rgba(1, 181, 116, 0.15);
+  color: #01B574;
+  border: 1px solid rgba(1, 181, 116, 0.3);
+}
+
+.badge-warning {
+  background: rgba(255, 181, 71, 0.15);
+  color: #FFB547;
+  border: 1px solid rgba(255, 181, 71, 0.3);
+}
+
+/* Glassmorphism Effect */
+.glass {
+  background: rgba(17, 28, 68, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Gradient Text */
+.gradient-text {
+  background: linear-gradient(135deg, #4318FF, #00D1FF);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
