@@ -1,3 +1,1 @@
-"""
-GhostTap Backend Application
-"""
+# Application module

@@ -1,179 +1,188 @@
+import { ShieldAlert, Zap, AlertTriangle, X, Ban } from "lucide-react";
+
+// @LOGIC-DEV: ─────────────────────────────────────────────────────────────────
+// COMPONENT: AlertModal
+// PURPOSE:   Full-screen threat overlay shown when a CRITICAL fraud event fires.
+//
+// REQUIRED STATE (declare in App.jsx, pass down as props):
+//   const [showModal, setShowModal]   = useState(false);
+//   const [modalAlert, setModalAlert] = useState(null);  // the specific alert object
+//   const [isBlocking, setIsBlocking] = useState(false); // loading state for block action
+//
+// PROPS CONTRACT:
+//   threatCount  {number|null} — Integer count of flagged transactions.
+//                                Source: alerts.filter(a => a.severity === 'CRITICAL').length
+//                                If > 0, the pulse animation on the Zap icon is active.
+//   warnings     {string[]}   — Array of human-readable flag strings.
+//                                Build from TransactionResponse.velocity_flags object.
+//                                Example: ["Anomalous velocity on linked card", "Geo mismatch"]
+//   onBlockClick {function}   — Async handler. See @LOGIC-DEV below for implementation.
+//   onDismiss    {function}   — Closes modal: () => { setShowModal(false); setModalAlert(null); }
+// ─────────────────────────────────────────────────────────────────────────────
+
 /**
- * AlertModal Component
- * Threat warning modal with pulse animation
+ * AlertModal — Cybersecurity threat alert popup.
+ *
+ * Props:
+ *  - threatCount  {number|null}  Number of detected threats
+ *  - warnings     {string[]}     List of warning messages to display
+ *  - onBlockClick {function}     Handler for "BLOCK CARD NOW"
+ *  - onDismiss    {function}     Handler for dismissing the modal
  */
-
-import { useEffect } from 'react';
-import { AlertTriangle, X, MapPin, Clock, Gauge, CreditCard } from 'lucide-react';
-
 export default function AlertModal({
-    isOpen,
-    onClose,
-    alert = null
+    // @LOGIC-DEV: 'threatCount' comes from alerts state. Example:
+    //   threatCount={alerts.filter(a => a.severity === 'CRITICAL').length}
+    threatCount = null,
+
+    // @LOGIC-DEV: 'warnings' is built from TransactionResponse.velocity_flags.
+    //   The backend returns velocity_flags as a dict — convert its values to an array:
+    //   warnings={Object.values(modalAlert?.velocity_flags ?? {})}
+    warnings = [],
+
+    // @LOGIC-DEV: 'onBlockClick' should:
+    //   1. Set isBlocking = true
+    //   2. Call POST /api/v1/alerts/{modalAlert.id}/block  (backend to implement)
+    //   3. Remove alert from alerts state: setAlerts(prev => prev.filter(a => a.id !== modalAlert.id))
+    //   4. Close modal: setShowModal(false)
+    //   5. Set isBlocking = false in finally block
+    onBlockClick = () => { },
+
+    // @LOGIC-DEV: 'onDismiss' should: setShowModal(false); setModalAlert(null);
+    onDismiss = () => { },
 }) {
-    // Close on Escape key
-    useEffect(() => {
-        const handleEsc = (e) => {
-            if (e.key === 'Escape') onClose();
-        };
-        if (isOpen) {
-            window.addEventListener('keydown', handleEsc);
-            return () => window.removeEventListener('keydown', handleEsc);
-        }
-    }, [isOpen, onClose]);
-
-    // Prevent body scroll when modal is open
-    useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
-        return () => {
-            document.body.style.overflow = 'unset';
-        };
-    }, [isOpen]);
-
-    if (!isOpen) return null;
-
-    const defaultAlert = {
-        transactionId: 'TXN_20260129_001',
-        cardId: 'CARD_***1234',
-        riskLevel: 'critical',
-        velocityKmh: 8500,
-        distanceKm: 850,
-        timeDeltaSeconds: 360,
-        message: 'Impossible velocity detected. Potential NFC relay attack.',
-        timestamp: new Date().toISOString(),
-        location: {
-            from: 'Bangkok, Thailand',
-            to: 'Singapore',
-        }
-    };
-
-    const data = alert || defaultAlert;
-
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            onClick={onClose}
-        >
-            {/* Backdrop */}
-            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in" />
+        /* ── Backdrop ── */
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+            {/* ── Modal Panel ── */}
+            <div className="relative w-full max-w-md mx-4 rounded-2xl border border-red-500/60 bg-[#0f0919] shadow-[0_0_60px_rgba(239,68,68,0.25)] overflow-hidden">
 
-            {/* Modal */}
-            <div
-                className="relative w-full max-w-lg bg-primary-surface border-2 border-status-threat rounded-2xl shadow-glow-red overflow-hidden animate-slide-up threat-indicator"
-                onClick={(e) => e.stopPropagation()}
-            >
-                {/* Red pulsing header */}
-                <div className="bg-gradient-to-r from-status-threat to-red-800 p-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 bg-white/20 rounded-lg">
-                                <AlertTriangle className="w-6 h-6 text-white" />
-                            </div>
-                            <div>
-                                <h2 className="text-white font-bold text-lg">
-                                    ⚠️ THREAT DETECTED
-                                </h2>
-                                <p className="text-white/80 text-sm">
-                                    NFC Relay Attack Suspected
-                                </p>
-                            </div>
-                        </div>
-                        <button
-                            onClick={onClose}
-                            className="p-2 hover:bg-white/20 rounded-lg transition-colors"
-                        >
-                            <X className="w-5 h-5 text-white" />
-                        </button>
-                    </div>
-                </div>
+                {/* Scanline overlay */}
+                <div
+                    className="pointer-events-none absolute inset-0 z-10 opacity-[0.03]"
+                    style={{
+                        backgroundImage:
+                            "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,1) 2px, rgba(255,255,255,1) 4px)",
+                    }}
+                />
 
-                {/* Content */}
-                <div className="p-6 space-y-4">
-                    {/* Risk Level Badge */}
-                    <div className="flex items-center justify-between">
-                        <span className="text-text-secondary text-sm">Risk Level</span>
-                        <span className="px-3 py-1 bg-status-threat/20 text-status-threat border border-status-threat/30 rounded-full text-sm font-bold uppercase">
-                            {data.riskLevel}
+                {/* Glowing top stripe */}
+                <div className="h-1 w-full bg-gradient-to-r from-red-700 via-red-500 to-red-700 animate-pulse" />
+
+                {/* ── Header ── */}
+                <div className="flex items-center justify-between px-6 pt-5 pb-3">
+                    <div className="flex items-center gap-3">
+                        <ShieldAlert
+                            size={26}
+                            className="text-red-500 animate-pulse drop-shadow-[0_0_8px_rgba(239,68,68,0.8)]"
+                        />
+                        <span className="font-mono text-xs font-bold tracking-[0.3em] text-red-400 uppercase">
+                            THREAT DETECTED
                         </span>
                     </div>
+                    {/* @LOGIC-DEV: onDismiss → setShowModal(false); setModalAlert(null); */}
+                    <button
+                        onClick={onDismiss}
+                        className="rounded-full p-1 text-gray-500 transition hover:bg-white/10 hover:text-white"
+                        aria-label="Dismiss"
+                    >
+                        <X size={18} />
+                    </button>
+                </div>
 
-                    {/* Message */}
-                    <div className="p-4 bg-primary-bg rounded-xl border border-white/10">
-                        <p className="text-text-primary">{data.message}</p>
+                {/* Divider */}
+                <div className="mx-6 h-px bg-red-500/20" />
+
+                {/* ── Body ── */}
+                <div className="px-6 py-6 space-y-5">
+                    {/* Threat count HUD */}
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-red-500/30 bg-red-950/30 py-6 gap-2">
+                        {/* @LOGIC-DEV: To suppress glow when threatCount is 0:
+                            className={`text-red-500 ${threatCount > 0 ? 'animate-pulse drop-shadow-[0_0_12px_rgba(239,68,68,0.9)]' : 'opacity-30'}`} */}
+                        <Zap
+                            size={36}
+                            className="text-red-500 drop-shadow-[0_0_12px_rgba(239,68,68,0.9)] animate-pulse"
+                        />
+                        {/* @LOGIC-DEV: 'threatCount' is an Integer.
+                            Source: alerts.filter(a => a.severity === 'CRITICAL').length
+                            Displays as zero-padded 2-digit string when provided. */}
+                        <p className="font-mono text-6xl font-black text-red-500 drop-shadow-[0_0_20px_rgba(239,68,68,0.6)] tabular-nums">
+                            {threatCount != null ? String(threatCount).padStart(2, "0") : "—"}
+                        </p>
+                        <p className="font-mono text-xs tracking-widest text-red-400/70 uppercase">
+                            Suspicious Transactions Flagged
+                        </p>
                     </div>
 
-                    {/* Details Grid */}
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="p-3 bg-primary-bg rounded-xl">
-                            <div className="flex items-center gap-2 text-text-secondary text-sm mb-1">
-                                <CreditCard className="w-4 h-4" />
-                                Card ID
+                    {/* Warning rows */}
+                    {/* @LOGIC-DEV: 'warnings' is a string[].
+                        Build it from TransactionResponse.velocity_flags (a dict from the backend):
+                        const warnings = Object.values(transactionResponse.velocity_flags ?? {});
+                        Example velocity_flags: { "velocity": "5 TX in 60s", "geo": "3 countries in 4min" } */}
+                    {warnings.length === 0 ? (
+                        <p className="font-mono text-xs text-gray-700 text-center tracking-widest uppercase">
+                            No warnings
+                        </p>
+                    ) : (
+                        warnings.map((msg, i) => (
+                            <div key={i} className="flex items-start gap-3">
+                                <AlertTriangle
+                                    size={14}
+                                    className="mt-0.5 shrink-0 text-yellow-500 drop-shadow-[0_0_6px_rgba(234,179,8,0.7)]"
+                                />
+                                <p className="font-mono text-xs text-gray-400 leading-relaxed">{msg}</p>
                             </div>
-                            <div className="text-text-primary font-mono">{data.cardId}</div>
-                        </div>
-
-                        <div className="p-3 bg-primary-bg rounded-xl">
-                            <div className="flex items-center gap-2 text-text-secondary text-sm mb-1">
-                                <Gauge className="w-4 h-4" />
-                                Velocity
-                            </div>
-                            <div className="text-status-threat font-bold">
-                                {data.velocityKmh?.toLocaleString()} km/h
-                            </div>
-                        </div>
-
-                        <div className="p-3 bg-primary-bg rounded-xl">
-                            <div className="flex items-center gap-2 text-text-secondary text-sm mb-1">
-                                <MapPin className="w-4 h-4" />
-                                Distance
-                            </div>
-                            <div className="text-text-primary">{data.distanceKm} km</div>
-                        </div>
-
-                        <div className="p-3 bg-primary-bg rounded-xl">
-                            <div className="flex items-center gap-2 text-text-secondary text-sm mb-1">
-                                <Clock className="w-4 h-4" />
-                                Time Delta
-                            </div>
-                            <div className="text-text-primary">{data.timeDeltaSeconds}s</div>
-                        </div>
-                    </div>
-
-                    {/* Location Path */}
-                    {data.location && (
-                        <div className="p-4 bg-primary-bg rounded-xl border border-status-threat/30">
-                            <div className="flex items-center justify-between text-sm">
-                                <div>
-                                    <div className="text-text-secondary">From</div>
-                                    <div className="text-text-primary">{data.location.from}</div>
-                                </div>
-                                <div className="text-status-threat">→</div>
-                                <div className="text-right">
-                                    <div className="text-text-secondary">To</div>
-                                    <div className="text-text-primary">{data.location.to}</div>
-                                </div>
-                            </div>
-                        </div>
+                        ))
                     )}
+                </div>
 
-                    {/* Action Buttons */}
-                    <div className="flex gap-3 pt-2">
-                        <button
-                            onClick={onClose}
-                            className="flex-1 py-3 px-4 bg-primary-hover text-text-primary rounded-xl font-medium hover:bg-primary-hover/80 transition-colors"
-                        >
-                            Dismiss
-                        </button>
-                        <button
-                            className="flex-1 py-3 px-4 bg-status-threat text-white rounded-xl font-medium hover:bg-status-threat/80 transition-colors"
-                        >
-                            Block Card
-                        </button>
-                    </div>
+                {/* ── Actions ── */}
+                <div className="px-6 pb-6 flex flex-col gap-3">
+                    {/* Primary CTA */}
+                    {/* @LOGIC-DEV: Wire this button to the block action:
+                        async function handleBlock() {
+                          setIsBlocking(true);
+                          try {
+                            await api.post(`/api/v1/alerts/${modalAlert.id}/block`);  // backend to implement
+                            setAlerts(prev => prev.filter(a => a.id !== modalAlert.id));
+                            setShowModal(false);
+                          } catch(err) { console.error(err); }
+                          finally { setIsBlocking(false); }
+                        }
+                        Then pass: onBlockClick={handleBlock}
+                        Also show a loading spinner inside the button when isBlocking is true. */}
+                    <button
+                        onClick={onBlockClick}
+                        className="group relative w-full overflow-hidden rounded-xl border border-red-500 bg-red-600/20 px-6 py-3.5 font-mono text-sm font-bold uppercase tracking-[0.25em] text-red-300 transition-all duration-300 hover:bg-red-600/40 hover:text-white hover:shadow-[0_0_30px_rgba(239,68,68,0.5)] active:scale-[0.98]"
+                    >
+                        {/* Button glow sweep */}
+                        <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-red-500/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                        <span className="flex items-center justify-center gap-2">
+                            <Ban size={16} className="animate-pulse" />
+                            BLOCK CARD NOW
+                        </span>
+                    </button>
+
+                    {/* Secondary */}
+                    {/* @LOGIC-DEV: onDismiss → setShowModal(false); setModalAlert(null); */}
+                    <button
+                        onClick={onDismiss}
+                        className="w-full rounded-xl border border-white/10 bg-white/5 px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-gray-500 transition hover:border-white/20 hover:text-gray-300"
+                    >
+                        Dismiss &amp; Monitor
+                    </button>
+                </div>
+
+                {/* Footer status bar */}
+                <div className="flex items-center justify-between bg-red-950/20 border-t border-red-500/20 px-6 py-2">
+                    <span className="font-mono text-[10px] tracking-widest text-red-500/60 uppercase">
+                        GHOSTTAP // THREAT ENGINE
+                    </span>
+                    {/* @LOGIC-DEV: "LIVE" indicator. Consider toggling this based on
+                        WebSocket connection state: isConnected ? 'LIVE' : 'OFFLINE' */}
+                    <span className="flex items-center gap-1.5 font-mono text-[10px] text-red-500">
+                        <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-500 animate-ping" />
+                        LIVE
+                    </span>
                 </div>
             </div>
         </div>

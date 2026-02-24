@@ -1,8 +1,4 @@
-# ================================
-# GhostTap Project - Global .gitignore
-# ================================
-
-# ----- Python -----
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -23,71 +19,83 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-venv/
-.venv/
-ENV/
-env/
+MANIFEST
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+*.mo
+*.pot
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+instance/
+.webassets-cache
+.scrapy
+docs/_build/
+.pybuilder/
+target/
+.ipynb_checkpoints
+profile_default/
+ipython_config.py
+.python-version
 .env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.spyderproject
+.spyproject
+.ropeproject
+/site
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
 
-# ----- Node.js -----
+# Node
 node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
-.npm
-.yarn-integrity
-
-# ----- Build outputs -----
+pnpm-debug.log*
+lerna-debug.log*
 dist/
-build/
-out/
-.next/
-.nuxt/
-.output/
+dist-ssr/
+*.local
+.vite
+.cache
 
-# ----- IDE & Editors -----
+# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-.project
-.classpath
-.settings/
-
-# ----- OS Files -----
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
 
-# ----- Environment Variables -----
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-*.env
-
-# ----- ML/Data Science -----
+# Model files
 *.pkl
 *.joblib
 *.h5
-*.model
+*.pt
+*.pth
+model/trained_models/
+
+# Data
 *.csv
-!model/data/.gitkeep
-
-# ----- Logs -----
-logs/
-*.log
-
-# ----- Testing -----
-coverage/
-.coverage
-htmlcov/
-.pytest_cache/
-.tox/
+*.xlsx
+*.json
+data/raw/
+data/processed/
+!data/.gitkeep

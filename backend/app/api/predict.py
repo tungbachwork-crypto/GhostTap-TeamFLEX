@@ -1,63 +1,43 @@
-"""
-Prediction API Endpoints
-NFC Transaction Anomaly Detection
-"""
-
 from fastapi import APIRouter, HTTPException
-from typing import List
-from app.models.transaction import TransactionInput, PredictionResponse
-from app.services.velocity import VelocityService
+from app.models.transaction import Transaction, TransactionResponse
 
 router = APIRouter()
-velocity_service = VelocityService()
 
 
-@router.post("/predict", response_model=PredictionResponse)
-async def predict_anomaly(transaction: TransactionInput):
+@router.post("/", response_model=TransactionResponse)
+async def predict_fraud(transaction: Transaction):
     """
-    Analyze a single transaction for NFC relay attack indicators.
+    Predict if a transaction is fraudulent
     
-    Uses velocity analysis to detect physically impossible transaction patterns.
+    TODO: Implement fraud prediction logic:
+    1. Load the trained Isolation Forest model
+    2. Preprocess transaction data (extract features)
+    3. Calculate velocity metrics using velocity service
+    4. Run prediction using the model
+    5. Calculate fraud score and risk level
+    6. Return prediction results
+    """
+    # TODO: Load model from settings.MODEL_PATH
+    # TODO: Extract features from transaction
+    # TODO: Call velocity.calculate_velocity()
+    # TODO: Run model.predict() and model.decision_function()
+    # TODO: Determine risk level based on score
     
-    - **card_id**: Unique identifier for the card
-    - **latitude**: Transaction location latitude
-    - **longitude**: Transaction location longitude
-    - **timestamp**: Transaction timestamp (ISO format)
-    - **amount**: Transaction amount
-    """
-    try:
-        result = velocity_service.analyze_transaction(transaction)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    raise HTTPException(status_code=501, detail="Prediction endpoint not implemented yet")
 
 
-@router.post("/predict/batch", response_model=List[PredictionResponse])
-async def predict_batch(transactions: List[TransactionInput]):
+@router.post("/batch", response_model=list[TransactionResponse])
+async def predict_fraud_batch(transactions: list[Transaction]):
     """
-    Analyze multiple transactions for anomaly detection.
+    Predict fraud for multiple transactions
     
-    Useful for CSV batch processing.
+    TODO: Implement batch prediction:
+    1. Process multiple transactions at once
+    2. Use pandas DataFrame for efficient processing
+    3. Return list of predictions
     """
-    try:
-        results = [
-            velocity_service.analyze_transaction(tx) 
-            for tx in transactions
-        ]
-        return results
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/predict/stats")
-async def get_prediction_stats():
-    """
-    Get prediction statistics and model information.
-    """
-    return {
-        "model": "Isolation Forest",
-        "version": "1.0.0",
-        "total_predictions": 0,  # TODO: Implement counter
-        "anomalies_detected": 0,
-        "velocity_threshold_kmh": 500  # Human travel speed limit
-    }
+    # TODO: Convert transactions to DataFrame
+    # TODO: Batch process predictions
+    # TODO: Return results
+    
+    raise HTTPException(status_code=501, detail="Batch prediction not implemented yet")
